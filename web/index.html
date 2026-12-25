@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resonance · Wave laboratory</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="mark.svg">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header><div class="wrap row">
+  <h1><img src="mark.svg" alt="" width="34" height="34">Resonance</h1>
+  <span class="subtitle">Wave laboratory</span>
+  <button id="method">Method</button>
+  <button class="border" id="export"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export CSV</button>
+</div></header>
+<main class="wrap">
+  <section class="lab">
+    <div class="field">
+      <div class="row fieldbar">
+        <h2 id="title">Interference</h2>
+        <div id="view" class="tabs" role="group" aria-label="Camera">
+          <button value="3d" aria-pressed="true">3D surface</button><button value="top" aria-pressed="false">Top view</button>
+        </div>
+      </div>
+      <div class="stage">
+        <canvas id="surface" tabindex="0" aria-label="Simulated membrane. Arrow keys move probe, Enter strikes. A and D turn the camera, W and S tilt. Home resets."></canvas>
+        <div id="front" aria-hidden="true"><i></i><i></i><i></i></div>
+      </div>
+      <div class="row key">
+        <div><span>−4</span><i></i><span>+4 mm</span></div>
+        <span id="hint">Drag to rotate · Tap to strike</span>
+        <button id="home" aria-label="Reset camera" title="Reset camera"><svg viewBox="0 0 24 24"><path d="M3 4v7h7M3 11a9 9 0 1 1 2 7"/></svg></button>
+      </div>
+    </div>
+    <div class="transport row">
+      <button id="play" class="primary"><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8Z"/></svg>Play</button>
+      <button id="step" class="border">Step</button>
+      <button id="restart">Restart</button>
+      <select id="rate" aria-label="Playback speed">
+        <option value=".1">0.1×</option><option value=".25" selected>0.25×</option><option value=".5">0.5×</option><option value="1">1×</option>
+      </select>
+      <span class="clock"><small>Simulated time</small><b id="clock"></b> s</span>
+    </div>
+  </section>
+  <aside>
+    <h2>Experiment</h2>
+    <div id="presets" role="group" aria-label="Experiment">
+      <button value="pair" aria-pressed="true"><svg viewBox="0 0 42 28"><circle cx="14" cy="14" r="12"/><circle cx="14" cy="14" r="6"/><circle cx="28" cy="14" r="12"/><circle cx="28" cy="14" r="6"/></svg>Interference</button>
+      <button value="pulse" aria-pressed="false"><svg viewBox="0 0 42 28"><circle cx="21" cy="14" r="12"/><circle cx="21" cy="14" r="8"/><circle cx="21" cy="14" r="4"/></svg>Pulse</button>
+      <button value="standing" aria-pressed="false"><svg viewBox="0 0 42 28"><path d="M1 14q10-23 20 0t20 0M1 14q10 23 20 0t20 0"/></svg>Standing wave</button>
+      <button value="flat" aria-pressed="false"><svg viewBox="0 0 42 28"><path d="M2 14h38M2 9h38M2 19h38"/></svg>Flat sheet</button>
+    </div>
+    <div class="row"><h3>Edges</h3><div id="edge" class="tabs" role="group" aria-label="Boundary"><button value="fixed" aria-pressed="true">Fixed</button><button value="free" aria-pressed="false">Free</button></div></div>
+    <label class="row" for="loss">Damping <output id="lossValue" for="loss">1.0 s⁻¹</output></label>
+    <input type="range" id="loss" min="0" max="5" step=".1" value="1">
+    <div class="limits"><span>None</span><span>Strong</span></div>
+    <label class="row mesh" for="mesh">Show grid <input type="checkbox" id="mesh" checked></label>
+    <div class="row tool"><h3>Tap action</h3><div class="tabs" id="tool" role="group" aria-label="Tap action"><button value="strike" aria-pressed="true">Strike</button><button value="probe" aria-pressed="false">Move probe</button></div></div>
+    <button id="strike" class="border">Strike at probe</button>
+  </aside>
+  <section class="trace">
+    <div class="row">
+      <h2><span>P</span>Probe trace</h2>
+      <span id="coords"></span>
+      <strong id="value"></strong>
+    </div>
+    <canvas id="trace" role="img" aria-label="Displacement over the last two seconds"></canvas>
+  </section>
+  <footer class="row"><span>Simulated membrane · 1 m × 1 m · Height exaggerated</span><span>97 × 97 grid · 1.25 m/s · 240 steps/s</span></footer>
+</main>
+<dialog id="notes" aria-labelledby="noteTitle">
+  <div class="row"><h2 id="noteTitle">Inside the simulation</h2><form method="dialog"><button class="border">Close</button></form></div>
+  <h3>What am I looking at?</h3>
+  <p>The square is a simulated membrane. Orange rises above rest, blue falls below. Colour saturates at ±4 mm. The 3D height is exaggerated 20 times and capped at ±12 mm. The probe and export retain the full values.</p>
+  <h3>How do waves reflect?</h3>
+  <p>A fixed edge reverses a pulse. A free edge returns it with the same sign. With all edges free the sheet can drift. Damping resists motion. Changing an edge or experiment restarts the simulation. Restart returns to time zero.</p>
+  <h3>How do I measure a point?</h3>
+  <p>Move probe starts a new trace. Coordinates run right and down from the top left of Top view. Focus the surface and use arrows to move P, Enter to strike, A/D to rotate, W/S to tilt and Home to reset the camera. A strike starts playback.</p>
+  <h3>How is it computed?</h3>
+  <p>Every 1/240 s a centred finite difference updates 9,409 cells using four neighbours. The Courant number is 0.505, below the two-dimensional stability limit of 0.707. Export saves up to two simulated seconds at P. The experiment begins with a paused preview of two radial packets.</p>
+</dialog>
+<noscript>JavaScript is required for this simulation.</noscript>
+</body></html>
